@@ -22,6 +22,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import threading
@@ -220,6 +221,22 @@ def cmd_build(a):
         xml_text = xml_text.replace("<rss ", '<rss xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" ', 1)
 
     xml.dom.minidom.parseString(xml_text.encode("utf-8"))  # fail loudly on broken XML
+
+    # archive.org picks an item's thumbnail from whatever image it sees first,
+    # often a random picture from the show notes. A file called __ia_thumb.jpg
+    # overrides that, so the show's cover becomes the thumbnail.
+    with open(os.path.join(a.bundle, ORIGINAL), encoding="utf-8", errors="replace") as f:
+        channel = f.read().split("<item", 1)[0]
+    m = (re.search(r'<itunes:image\b[^>]*\bhref="([^"]+)"', channel)
+         or re.search(r"<image>\s*<url>([^<]+)</url>", channel))
+    cover = manifest["files"].get(unescape_xml(m.group(1)).strip()) if m else None
+    if cover and cover.lower().endswith((".jpg", ".jpeg")):
+        shutil.copyfile(os.path.join(a.bundle, MEDIA, cover), os.path.join(a.bundle, MEDIA, "__ia_thumb.jpg"))
+        print(f"Cover {cover} will be the item's thumbnail (__ia_thumb.jpg).")
+    elif cover:
+        print(f"Note: the cover {cover} isn't a JPEG; archive.org will pick its own thumbnail. "
+              "Save the cover as bundle/media/__ia_thumb.jpg to choose it yourself.")
+
     out = os.path.join(a.bundle, MEDIA, a.feed_name)
     with open(out, "w", encoding="utf-8") as f:
         f.write(xml_text)

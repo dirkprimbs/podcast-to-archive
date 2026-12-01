@@ -51,6 +51,7 @@ Everything is kept in a `bundle/` folder. `fetch` can be run again and only down
 - The feed's own address becomes `https://archive.org/download/<identifier>/feed.rss`, and the show's home link becomes the archive.org item page.
 - With `--site`, every other link to the old website points to its Wayback Machine copy.
 - It adds `<itunes:complete>Yes</itunes:complete>`, so apps and directories know no new episodes are coming.
+- It copies the show's cover to `__ia_thumb.jpg`. Without that, archive.org picks the item's thumbnail itself, often a random image from the show notes.
 - **It keeps every episode GUID and the show's `podcast:guid`.** That is what stops apps from downloading the whole back catalogue again, or showing every episode twice.
 
 ### After the upload
